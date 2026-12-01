@@ -175,8 +175,69 @@ wlb_data |>
 ```
 
 The match to the diagonal is pretty good here!
-
 I'd be willing to assume sufficient normality.
+
+If you've got a Q-Q plot you're unsure about, compare it to the example plots in the green box below.
+
+::: {.callout-tip collapse="false"}
+#### Examples of "sufficiently normal" Q-Q plots
+
+All of the Q-Q plots below show data that is sampled from different normal distributions.
+So all the plots below should look normal "enough".
+
+```{r}
+#| code-fold: true
+
+library(patchwork)
+
+sim_normal <- function(){
+  
+  # randomly sample from a uniform distribution some parameter values
+  n_obs <- round(runif(1, min = 10, max = 40))
+  mean <- round(runif(1, min = -100, max = 100))
+  sd <- abs(mean * round(runif(1, min = 1, max = 10)))
+  # ^ multiply SD by mean to get variability of the right magnitude
+  
+  # simulate the data
+  df <- tibble(
+    x = rnorm(n_obs, mean = mean, sd = sd)
+  )
+  return(list(df)) # return as list so we end up with a list of dfs
+}
+
+make_qq <- function(dat){
+  # dat must contain continuous variable x
+  
+  dat |>
+    ggplot(aes(sample = x)) +
+    geom_qq() +
+    geom_qq_line() +
+    labs(
+      x = "Theoretical quantiles",
+      y = 'Sample quantiles'
+    )
+}
+
+
+set.seed(1)  # so your random numbers are the same as my random numbers
+
+# generate set number of normally distributed datasets
+dfs <- replicate(12, sim_normal())
+
+# use patchwork's wrap_plots() to combine each dataset's qq plot into a single graphic
+wrap_plots( sapply(dfs, make_qq) ) +
+  plot_layout(axes = "collect")  # use only one axis label
+```
+
+(You don't need to understand the code that created this graphic unless you want to.)
+
+:::
+
+
+
+
+
+
 
 
 
