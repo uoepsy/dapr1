@@ -226,33 +226,49 @@ Both groups' data matches the theoretical normal distribution quite well.
 
 **The population variance is the same for both groups.**
 
-We test whether the population variances in the two groups are equal using an F-test.
+Again, we don't know what the population variance looks like.
+But we can eyeball the variance in each of our independent samples and, if the variance appears sufficiently similar, then we can make this assumption.
 
-The F-test is a hypothesis test where:
-
-- $H_0$: The population variances are equal
-- $H_1$: The population variances are not equal
-
-We don’t want to reject this H0, so we want a non-significant result!
+We'll visualise each variable's variability using density plots. 
+We want the spread of the density plots to be roughly the same.
 
 ```{r}
-var.test(
-  ase_data$ase ~ ase_data$generation,
-  ratio = 1
-)
+ase_data |>
+  ggplot(aes(x = ase)) +
+  geom_density() +
+  geom_rug() +  # adds a tick above the x axis for each data point
+  facet_wrap(~ generation, nrow = 2)  # nrow=2 stacks the facets
 ```
 
-To report this test, you might say:
+The horizontal spread of these density plots looks similar enough to me.
+
+<!-- We test whether the population variances in the two groups are equal using an F-test. -->
+
+<!-- The F-test is a hypothesis test where: -->
+
+<!-- - $H_0$: The population variances are equal -->
+<!-- - $H_1$: The population variances are not equal -->
+
+<!-- We don’t want to reject this H0, so we want a non-significant result! -->
+
+<!-- ```{r} -->
+<!-- var.test( -->
+<!--   ase_data$ase ~ ase_data$generation, -->
+<!--   ratio = 1 -->
+<!-- ) -->
+<!-- ``` -->
+
+<!-- To report this test, you might say: -->
 
 
-::: {.callout-caution collapse="true"}
-#### What if I *do* reject the null hypothesis here?
+<!-- ::: {.callout-caution collapse="true"} -->
+<!-- #### What if I *do* reject the null hypothesis here? -->
 
-If you *do* end up rejecting the H0 here, then in `t.test()`, change `var.equal = TRUE` to `var.equal = FALSE` to run a Welch's t-test instead.
-This is a different kind of t-test that relaxes the assumption of equal variance.
-Otherwise, its interpretation is just the same.
+<!-- If you *do* end up rejecting the H0 here, then in `t.test()`, change `var.equal = TRUE` to `var.equal = FALSE` to run a Welch's t-test instead. -->
+<!-- This is a different kind of t-test that relaxes the assumption of equal variance. -->
+<!-- Otherwise, its interpretation is just the same. -->
 
-:::
+<!-- ::: -->
 
 
 ## Calculate effect size
@@ -311,9 +327,7 @@ We therefore conducted an independent-samples t-test with $\alpha$ = .05 to comp
 > We are also willing to assume that our data was independently sampled from a population that is normally-distributed and that has equal variance in both groups.
 > Based on the study design, our observations were sampled sufficiently independently.
 > And based on a Q-Q plot, our sample is sufficiently normally distributed.
-> Finally, 
-> Finally, we ran an F-test against the null hypothesis that the populations that each group was sampled from have equal variance.
-> Based on the sample, we could not reject the null hypothesis of equal variances in the population (F(10, 10) = 1.14, p = .84).
+> Finally, based on density plots of each group's distribution, both groups appear to have sufficiently equal variance.
 >
 > Turning to the test results: although we observed a lower mean ASE score for first-generation students (N = 11, M = 27.5, SD = 13.7) than for continuing-generation students (N = 11, M = 34.9, SD = 14.6), the t-test indicated no statistically significant difference between the two groups (t(20) = 1.22, p = .12, one-sided).
 

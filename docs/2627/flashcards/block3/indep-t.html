@@ -575,49 +575,41 @@ mean in group Continuing      mean in group First
 <section id="assumption-of-equal-variance" class="level3">
 <h3 class="anchored" data-anchor-id="assumption-of-equal-variance">Assumption of equal variance</h3>
 <p><strong>The population variance is the same for both groups.</strong></p>
-<p>We test whether the population variances in the two groups are equal using an F-test.</p>
-<p>The F-test is a hypothesis test where:</p>
-<ul>
-<li><span class="math inline">\(H_0\)</span>: The population variances are equal</li>
-<li><span class="math inline">\(H_1\)</span>: The population variances are not equal</li>
-</ul>
-<p>We don’t want to reject this H0, so we want a non-significant result!</p>
+<p>Again, we don’t know what the population variance looks like. But we can eyeball the variance in each of our independent samples and, if the variance appears sufficiently similar, then we can make this assumption.</p>
+<p>We’ll visualise each variable’s variability using density plots. We want the spread of the density plots to be roughly the same.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">var.test</span>(</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  ase_data<span class="sc">$</span>ase <span class="sc">~</span> ase_data<span class="sc">$</span>generation,</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">ratio =</span> <span class="dv">1</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-    F test to compare two variances
-
-data:  ase_data$ase by ase_data$generation
-F = 1.14, num df = 10, denom df = 10, p-value = 0.84
-alternative hypothesis: true ratio of variances is not equal to 1
-95 percent confidence interval:
- 0.30704 4.24167
-sample estimates:
-ratio of variances 
-            1.1412 </code></pre>
-</div>
-</div>
-<p>To report this test, you might say:</p>
-<div class="callout callout-style-default callout-caution callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Caution</span>What if I <em>do</em> reject the null hypothesis here?
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<p>If you <em>do</em> end up rejecting the H0 here, then in <code>t.test()</code>, change <code>var.equal = TRUE</code> to <code>var.equal = FALSE</code> to run a Welch’s t-test instead. This is a different kind of t-test that relaxes the assumption of equal variance. Otherwise, its interpretation is just the same.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>ase_data <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> ase)) <span class="sc">+</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_density</span>() <span class="sc">+</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_rug</span>() <span class="sc">+</span>  <span class="co"># adds a tick above the x axis for each data point</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> generation, <span class="at">nrow =</span> <span class="dv">2</span>)  <span class="co"># nrow=2 stacks the facets</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="indep-t_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%"></p>
+</figure>
 </div>
 </div>
 </div>
+<p>The horizontal spread of these density plots looks similar enough to me.</p>
+<!-- We test whether the population variances in the two groups are equal using an F-test. -->
+<!-- The F-test is a hypothesis test where: -->
+<!-- - $H_0$: The population variances are equal -->
+<!-- - $H_1$: The population variances are not equal -->
+<!-- We don’t want to reject this H0, so we want a non-significant result! -->
+<!-- ```{r} -->
+<!-- var.test( -->
+<!--   ase_data$ase ~ ase_data$generation, -->
+<!--   ratio = 1 -->
+<!-- ) -->
+<!-- ``` -->
+<!-- To report this test, you might say: -->
+<!-- ::: {.callout-caution collapse="true"} -->
+<!-- #### What if I *do* reject the null hypothesis here? -->
+<!-- If you *do* end up rejecting the H0 here, then in `t.test()`, change `var.equal = TRUE` to `var.equal = FALSE` to run a Welch's t-test instead. -->
+<!-- This is a different kind of t-test that relaxes the assumption of equal variance. -->
+<!-- Otherwise, its interpretation is just the same. -->
+<!-- ::: -->
 </section>
 </section>
 <section id="calculate-effect-size" class="level2">
@@ -625,17 +617,17 @@ ratio of variances
 <p>For t-tests, the appropriate measure of standardised effect size is Cohen’s D.</p>
 <p>To compute this in R, first attach the <code>effectsize</code> package:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(effectsize)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(effectsize)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This package gives us the function <code>cohens_d()</code>. Give it the exact same arguments you’d give <code>t.test()</code> (see above):</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cohens_d</span>(</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  ase_data<span class="sc">$</span>ase <span class="sc">~</span> ase_data<span class="sc">$</span>generation,</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">alternative =</span> <span class="st">'greater'</span>,</span>
-<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mu =</span> <span class="dv">0</span>,</span>
-<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">var.equal =</span> <span class="cn">TRUE</span>,</span>
-<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.level =</span> .<span class="dv">95</span></span>
-<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cohens_d</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  ase_data<span class="sc">$</span>ase <span class="sc">~</span> ase_data<span class="sc">$</span>generation,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">alternative =</span> <span class="st">'greater'</span>,</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">mu =</span> <span class="dv">0</span>,</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">var.equal =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">conf.level =</span> .<span class="dv">95</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Cohen's d |       95% CI
 ------------------------
@@ -658,13 +650,13 @@ ratio of variances
 <h2 class="anchored" data-anchor-id="example-write-up">Example write-up</h2>
 <p>First, compute some additional descriptive statistics that we’ll need:</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ase_data <span class="sc">|&gt;</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(generation) <span class="sc">|&gt;</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">M  =</span> <span class="fu">mean</span>(ase),</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">SD =</span> <span class="fu">sd</span>(ase),</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">N  =</span> <span class="fu">n</span>()</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>ase_data <span class="sc">|&gt;</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(generation) <span class="sc">|&gt;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">M  =</span> <span class="fu">mean</span>(ase),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">SD =</span> <span class="fu">sd</span>(ase),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">N  =</span> <span class="fu">n</span>()</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 2 x 4
   generation     M    SD     N
@@ -677,7 +669,7 @@ ratio of variances
 <p>Now we’re ready to write up all the results together.</p>
 <blockquote class="blockquote">
 <p>We wanted to find out whether first-generation university students report lower Academic Self-Efficacy (ASE) compared to continuing-generation university students. We therefore conducted an independent-samples t-test with <span class="math inline">\(\alpha\)</span> = .05 to compare ASE scores in these two groups. ASE scores can range from 9 to 63, and higher scores indicate greater academic self-efficacy.</p>
-<p>The independent-samples t-test’s data requirements are met: the dependent variable is numeric. We are also willing to assume that our data was independently sampled from a population that is normally-distributed and that has equal variance in both groups. Based on the study design, our observations were sampled sufficiently independently. And based on a Q-Q plot, our sample is sufficiently normally distributed. Finally, Finally, we ran an F-test against the null hypothesis that the populations that each group was sampled from have equal variance. Based on the sample, we could not reject the null hypothesis of equal variances in the population (F(10, 10) = 1.14, p = .84).</p>
+<p>The independent-samples t-test’s data requirements are met: the dependent variable is numeric. We are also willing to assume that our data was independently sampled from a population that is normally-distributed and that has equal variance in both groups. Based on the study design, our observations were sampled sufficiently independently. And based on a Q-Q plot, our sample is sufficiently normally distributed. Finally, based on density plots of each group’s distribution, both groups appear to have sufficiently equal variance.</p>
 <p>Turning to the test results: although we observed a lower mean ASE score for first-generation students (N = 11, M = 27.5, SD = 13.7) than for continuing-generation students (N = 11, M = 34.9, SD = 14.6), the t-test indicated no statistically significant difference between the two groups (t(20) = 1.22, p = .12, one-sided).</p>
 </blockquote>
 <p><br></p>

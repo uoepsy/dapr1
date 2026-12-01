@@ -1,0 +1,162 @@
+---
+title: "Spearman's correlation"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+source('../assets/setup.R')
+library(tidyverse)
+library(patchwork)
+```
+
+## Example RQ and data
+
+**RQ: Are people's Likert scale ratings of their own activity levels associated with their self-rated self-esteem, also from a Likert scale?**
+
+```{r include=F}
+options(digits = 5)
+
+# simdat
+set.seed(2)
+cov <- 1
+years_sd <- 2
+selfesteem_sd <- 2
+selfesteem_data <- MASS::mvrnorm(
+  n = 30,
+  mu = c(4, 4),
+  Sigma = Matrix::nearPD(matrix(c(years_sd, cov, cov, selfesteem_sd), nrow = 2))$mat
+)
+colnames(selfesteem_data) <- c('activity', 'selfesteem')
+selfesteem_data <- as.data.frame(selfesteem_data) |>
+  mutate(
+    selfesteem = ifelse(selfesteem < 1, 1, selfesteem),
+    activity = ifelse(activity < 1, 1, activity)
+  )
+
+selfesteem_data <- selfesteem_data |>
+  mutate_all(round)
+
+# assump checks
+glimpse(selfesteem_data)
+```
+
+Here's what the first six rows of the data looks like:
+
+```{r}
+selfesteem_data |> head()
+```
+
+<br>
+
+Here's how we might plot this data (if you're not sure what part of the code does, delete it or comment it out and try running what's leftover to see what changes):
+
+```{r}
+selfesteem_data |>
+  mutate(
+    activity = factor(activity),
+    selfesteem = factor(selfesteem)
+  ) |>
+  ggplot(aes(x = activity, fill = selfesteem)) +
+  geom_bar()
+```
+
+
+## Define hypotheses
+
+Our null hypothesis is that activity ratings and self-esteem ratings are not correlated—in other words, that they have a Spearman's correlation $r_S$ of 0.
+
+Formally:
+
+$$
+H_0: r_S = 0 
+$$
+
+```{r eval=F}
+# H0: r_S = 0
+```
+
+
+Our alternative hypothesis is that there *is* a correlation between activity ratings and self-esteem ratings.
+Formally:
+
+$$
+H_1: r_S ≠ 0 
+$$
+
+```{r eval=F}
+# H1: r_S != 0
+```
+
+
+
+## Run the test
+
+To test whether Spearman's correlation coefficient is significantly different from zero, we use the function `cor.test()` and give it the following arguments:
+
+- the first variable we want to compare
+- the second variable we want to compare
+- specify `method = 'spearman'` to make sure we're doing Spearman's correlation
+
+(the order that you name the variables in does not matter for the test)
+
+```{r}
+cor.test(
+  selfesteem_data$activity,
+  selfesteem_data$selfesteem,
+  method = 'spearman'
+)
+```
+
+
+**Note: If you get the following warning message, you can safely ignore it** and just report your results as usual.
+
+```
+Warning message:
+In cor.test.default(selfesteem_data$activity, selfesteem_data$selfesteem,  :
+  cannot compute exact p-value with ties
+```
+
+
+## Assumptions we must make
+
+| Type of constraint | What to check for Spearman's correlation |
+| ---- | ---- |
+| Data requirements  | Both variables represent rankings/orderings. |
+
+
+### Data requirements
+
+**Both variables represent rankings/orderings.**
+
+If it makes sense to sort both variables into some kind of order, then you can consider them appropriate for Spearman's correlation.
+
+```{r}
+glimpse(selfesteem_data)
+```
+
+In this case, both `activity` and `selfesteem` are ratings from a Likert scale, so they are definitely ordinal variables.
+
+
+
+## Calculate effect size
+
+The correlation coefficient itself is the effect size measure for correlations.
+
+Interpreting any correlation coefficients:
+
+- Weak correlations: between .1 and .3 (whether positive or negative)
+- Moderate correlations: between .3 and .5 (whether positive or negative)
+- Strong correlations: greater than .5 (whether positive or negative)
+
+
+## Example write-up
+
+> Do people who rate their own activity levels higher also tend to have higher self-esteem?
+> To analyse this, we used Spearman's correlation to test the association between people's activity level ratings (on a seven-point Likert scale) and their self-esteem ratings (also on a seven-point Likert scale).
+> Spearman's correlation is an appropriate choice because both variables are ordinal.
+>
+> Specifically, we tested $H_0: r_S = 0$ against $H_1: r_S \neq 0$.
+> We found a medium positive correlation that was significantly different from zero ($r_S$ = .54, $p$ = .002).
+> We therefore reject the null hypothesis and conclude that activity rankings and self-esteem rankings are significantly positively associated.
+

@@ -1,0 +1,305 @@
+---
+title: "Pearson's correlation"
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+source('../assets/setup.R')
+library(tidyverse)
+library(patchwork)
+```
+
+## Example RQ and data
+
+**RQ: Is there an association between years of service and burnout scores among healthcare workers?**
+
+```{r include=F}
+options(digits = 5)
+
+# simdat
+set.seed(2)
+cov <- 1
+years_sd <- 10 
+burnout_sd <- 28
+burnout_data <- MASS::mvrnorm(
+  n = 46,
+  mu = c(10, 15),
+  Sigma = Matrix::nearPD(matrix(c(years_sd, cov, cov, burnout_sd), nrow = 2))$mat
+)
+colnames(burnout_data) <- c('years', 'burnout')
+burnout_data <- as.data.frame(burnout_data)
+
+burnout_data <- burnout_data |>
+  mutate_all(round)
+
+# plot
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3)
+
+# assump checks
+glimpse(burnout_data)
+
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3) +
+  geom_smooth(se = F, method= 'lm') +
+  geom_smooth(se = F, method= 'loess', colour = 'red') +
+  NULL
+```
+
+
+```{r include=F}
+burnout_data |>
+  ggplot(aes(sample = burnout)) +
+  geom_qq(size = 3) +
+  geom_qq_line() +
+  labs(
+    x = "Theoretical quantiles",
+    y = 'Sample quantiles'
+  )
+
+burnout_data |>
+  ggplot(aes(sample = years)) +
+  geom_qq(size = 3) +
+  geom_qq_line() +
+  labs(
+    x = "Theoretical quantiles",
+    y = 'Sample quantiles'
+  )
+
+```
+
+Here's what the first six rows of the data looks like:
+
+```{r}
+burnout_data |> head()
+```
+
+<br>
+
+Here's how we might plot this data (if you're not sure what part of the code does, delete it or comment it out and try running what's leftover to see what changes):
+
+```{r}
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3)
+```
+
+
+## Define hypotheses
+
+Our null hypothesis is that years of service and burnout scores are not correlated—in other words, that they have a Pearson's correlation $r_P$ of 0.
+
+Formally:
+
+$$
+H_0: r_P = 0 
+$$
+
+```{r eval=F}
+# H0: r_P = 0
+```
+
+
+Our alternative hypothesis is that there *is* a correlation between years of service and burnout scores.
+Formally:
+
+$$
+H_1: r_P ≠ 0 
+$$
+
+```{r eval=F}
+# H1: r_P != 0
+```
+
+
+
+## Run the test
+
+To test whether Pearson's correlation coefficient is significantly different from zero, we use the function `cor.test()` and give it the following arguments:
+
+- the first variable we want to compare
+- the second variable we want to compare
+
+(the order that you name the variables in does not matter for the test)
+
+```{r}
+cor.test(
+  burnout_data$years,
+  burnout_data$burnout
+)
+```
+
+
+
+## Assumptions we must make
+
+
+| Type of constraint | What to check for Pearson's correlation |
+| ---- | ---- |
+| Data requirements              | Both variables are continuous. |
+| Data requirements              | Data contains no extreme outliers that influence the correlation. |
+| Assumption of linearity        | The association between the variables is linear. |
+| Assumption of normality        | Both variables are normally distributed. |
+| Assumption of equal variance   | Each variable's variance is equal across the range of the other variable. |
+
+### Data requirements
+
+First: **Both variables are continuous.**
+
+Use `glimpse()` to check this:
+
+```{r}
+glimpse(burnout_data)
+```
+
+Looks fine! Both are integer data: `years` is in units of years, `burnout` is in units of points.
+
+<br>
+
+Second: **Data contains no extreme outliers that influence the correlation.**
+
+Plot the data and see if there are any points that appear far away from the others:
+
+```{r}
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3)
+```
+
+Looks OK to me!
+No observations appear massively outlying.
+
+
+::: {.callout-caution collapse="true"}
+#### A more rigorous way to check whether outliers affect the correlation: Sensitivity analysis
+
+Imagine that we were concerned about the observation in the top left of the plot. 
+We want to find out how *sensitive* our correlation is to that particular observation.
+
+We can find out which row that observation appears in by filtering our dataset for observations where `years` is 5 and `burnout` is a bit above 25.
+
+```{r}
+burnout_data |>
+  rowid_to_column() |> # add row number as column, so we know what row this observation originally was in
+  filter(
+    years == 5,
+    burnout > 25
+  )
+```
+
+OK, it's observation number 46 that appears in the top left of the plot.
+
+Let's start by looking at the line that the correlation will represent by adding the line of best fit onto our scatterplot:
+
+```{r}
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3) +
+  geom_smooth(method = 'lm', se = F)
+```
+
+<br>
+
+Now, let's drop observation number 45 from `burnout_data` and make the same plot again, to see how much the line changes.
+
+```{r}
+burnout_data |>
+  slice(-46) |> # "subtract" row 46
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3) +
+  geom_smooth(method = 'lm', se = F)
+```
+
+The correlation becomes slightly more positive, but no massive change.
+So we don't need to be concerned that that top-left data point is strongly influencing our correlation.
+
+:::
+
+### Assumption of linearity
+
+**The association between the variables is sufficiently linear.**
+
+Compare the straight line of best fit (from `geom_smooth(method = 'lm')`) to a wobbly line that follows the data more closely (from `geom_smooth(method = 'loess')`).
+
+For a perfectly linear association, the wobbly line will perfectly match the straight line.
+When we have smaller samples, and when there's more variability in the samples, the lines might diverge a bit and that's still fine.
+
+```{r}
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3) +
+  geom_smooth(method = 'lm', se = F) +
+  geom_smooth(method = 'loess', se = F, colour = 'red')
+```
+
+The sample size here is fairly small, so it makes sense for the wobbly line to be pretty wobbly here!
+But I'm still happy to assume that the association is sufficiently linear.
+
+
+### Assumption of normality
+
+**Both variables are normally distributed.**
+
+Check with a Q-Q plot for each variable:
+
+```{r}
+burnout_data |>
+  ggplot(aes(sample = burnout)) +
+  geom_qq() +
+  geom_qq_line() +
+  labs(
+    x = "Theoretical quantiles",
+    y = 'Sample quantiles',
+    title = 'burnout'
+  ) 
+
+burnout_data |>
+  ggplot(aes(sample = years)) +
+  geom_qq() +
+  geom_qq_line() +
+  labs(
+    x = "Theoretical quantiles",
+    y = 'Sample quantiles',
+    title = 'years'
+  ) 
+```
+
+Both groups' data matches the theoretical normal distribution well enough.
+
+
+### Assumption of equal variance
+
+**Each variable's variance is equal across the range of the other variable.**
+
+We want a pretty uniform and shapeless cloud of datapoints.
+A bad sign is a suspicious-looking fan, funnel, or cone shapes in the scatterplot that would indicate unequal variance.
+
+```{r}
+burnout_data |>
+  ggplot(aes(x = years, y = burnout)) +
+  geom_point(size = 3)
+```
+
+This looks fine to me.
+
+## Calculate effect size
+
+The correlation coefficient itself is the effect size measure for correlations.
+
+Interpreting any correlation coefficients:
+
+- Weak correlations: between .1 and .3 (whether positive or negative)
+- Moderate correlations: between .3 and .5 (whether positive or negative)
+- Strong correlations: greater than .5 (whether positive or negative)
+
+
+## Example write-up
+
+> We wanted to find out whether healthcare workers' years of service are significantly correlated with their burnout scores.
+> In order to analyse these variables using Pearson's correlation, we checked and accepted a range of assumptions: the data is continuous and contains no influential outliers; the association between variables is sufficiently linear; both variables are sufficiently normally distributed; and both variables have sufficiently equal variance across the range of the other.
+> 
+> We tested the null hypothesis that years of service is not correlated with burnout ($\r_P = 0$) and found a weak positive correlation (Pearson's $r$ = .14, t(44) = 0.94, p = .35) that was *not* significantly different from 0.
+We therefore failed to reject the H0 that healthcare workers' years of service are not correlated with their burnout scores.
