@@ -452,7 +452,7 @@ The obtained sample data are a random sample from the population of interest, bo
 **Assumption of normality:**
 :::
 :::{.column width="70%"}
-EITHER the population for each group follows a normal distribution <br> OR each group's sample size $\geq$ 30.
+The sampling distribution of sample means in each group is normally distributed. 
 :::
 ::::
 
@@ -532,7 +532,7 @@ But we can still check the data for problems that indicate non-independence betw
 :::{.column width="40%"}
 
 ```{r}
-stress_data |> head()
+stress_data |> head(4)
 ```
 
 
@@ -553,14 +553,15 @@ Are you willing to assume that our sample is sufficiently independent?
 ## Normality assumption for the <br> independent-samples t-test
 
 :::hcenter
-**The population for each group follows a normal distribution.**
+**The sampling distribution of sample means in each group is normally distributed.**
 :::
 
 <br>
 
-We don't know how the population is distributed, **but if our sample is approximately normally distributed, then the population probably is too.**
+**If our sample is approximately normally distributed,** then the population probably is too. 
+And that means that the sampling distribution of sample means will be as well.
 
-We can check by making a Q-Q plot and **faceting** it by group:
+We can check the normality of our sample by making a Q-Q plot and **faceting** it by group:
 
 ::::{.columns}
 :::{.column width="42%"}
@@ -754,7 +755,7 @@ stress_data2 |>
 :::
 ::::
 
-## Not independent because the samples are paired
+## Not independent because samples are paired
 
 One observation in the first group is matched with an observation in the other group.
 
@@ -784,10 +785,107 @@ stress_data2 |>
 
 <br>
 
+```{r echo=F, fig.width = 12, fig.height= 7}
+set.seed(1)
+stress_data2 |>
+  rowwise() |>
+  mutate(
+    jittertime = ifelse(time == 't1', 1, 2) + rnorm(n = 1, sd = 0.1),
+  ) |>
+  ggplot(aes(x = jittertime, y = cortisol)) +
+  geom_violin(aes(group = time)) +
+  geom_point(aes(colour = subj_ID), alpha = 0.5, size = 5) +
+  geom_line(aes(group = subj_ID, colour = subj_ID)) +
+  scale_x_continuous(breaks = c(1, 2), limits = c(0.7, 2.3)) +
+  labs(
+    x = 'time'
+  ) 
+```
+
 If you notice that your data contains paired samples, then you can analyse it as follows:
 
-1. Make a new variable that represents the **difference** between the two groups
-2. Run a one-sample t-test on that variable, comparing it to 0.
+1. Make a new variable that represents the **difference** between the two groups:
+    - subj01's cortisol at time 1 **minus** subj01's cortisol at time 2
+    - subj02's cortisol at time 1 **minus** subj02's cortisol at time 2
+    - ...
+2. Run a one-sample t-test on that variable, comparing the distribution of differences to 0. Example code in back matter!
+
+
+## What questions do you have right now?
+
+<br>
+
+:::hcenter
+:::woo
+https://app.wooclap.com/events/IJXATNX/
+:::
+:::
+
+
+# Back matter {.appendix}
+
+## Revisiting this week's learning objectives (1)
+
+:::{.dapr1callout}
+**What kind of test do we use to compare the means of two independent groups?**
+
+- an independent samples t-test
+:::
+
+:::{.dapr1callout}
+**If we want to use this test, what must we assume to be true about the data/the test?**
+
+1. dependent variable is numeric
+1. each group's variable is normally distributed OR each group's size >= 30
+1. observations are sampled independently, both within and across groups
+1. population variance is the same in both groups
+:::
+
+:::{.dapr1callout}
+**How do we check how reasonable it is to make those assumptions?**
+
+1. check that variable is on interval/ratio/integer scale
+1. visually with plots (histogram, density plot, Q-Q plot), statistically with Shapiro-Wilk
+1. check that each individual belongs to only one group and has only one observation in the group they belong to
+1. test statistically with F-test
+:::
+
+## Revisiting this week's learning objectives (2)
+
+:::{.dapr1callout}
+**What if you have two samples, but they are not independent?**
+
+- We'll focus only on the example where samples are *paired,* for example when the same people are measured at two different time points.
+- The trick: We can analyse paired data using a one-sample t-test.
+- Collapse the two samples into one sample by subtracting the value in one sample from the value in the other: then the sample contains the *differences* between the original two samples.
+- Compare that sample of differences to 0.
+:::
+
+
+
+## Block 3 skills involved in this week's lecture and/or workshop
+
+- **S5:**	I can compute measures that summarise how two variables are related.
+- **V3:**	I can appropriately describe patterns of data shown in a plot.
+- **V4:**	I can appropriately plot how two variables are related.
+- **A6:**	I can implement a given statistical test.
+- **A4:**	I can check the assumptions underlying basic statistical tests.
+- **I5:**	I can identify whether I can or cannot reject the null hypothesis.
+- **I7:**	I can define appropriate null and alternative hypotheses for a given research question.
+- **C1:**	I can describe the steps taken in a given analysis.
+- **C2:**	I can describe in writing the results of a given basic statistical test.
+- **P5:**	I can wrangle/modify data as required for the given analysis task.
+- **P6:**	I can identify what data wrangling/modifications are required for a given analysis task.
+
+
+
+## Paired samples as one-sample t-test
+
+1. Make a new variable that represents the **difference** between the two groups:
+    - subj01's cortisol at time 1 **minus** subj01's cortisol at time 2
+    - subj02's cortisol at time 1 **minus** subj02's cortisol at time 2
+    - ...
+2. Run a one-sample t-test on that variable, comparing the distribution of differences to 0. 
 
 <br>
 
@@ -896,72 +994,3 @@ In other words, we find no evidence that thinking about a happy relationship red
 
 :::
 ::::
-
-
-## What questions do you have right now?
-
-<br>
-
-:::hcenter
-:::woo
-https://app.wooclap.com/events/IJXATNX/
-:::
-:::
-
-
-# Back matter {.appendix}
-
-## Revisiting this week's learning objectives (1)
-
-:::{.dapr1callout}
-**What kind of test do we use to compare the means of two independent groups?**
-
-- an independent samples t-test
-:::
-
-:::{.dapr1callout}
-**If we want to use this test, what must we assume to be true about the data/the test?**
-
-1. dependent variable is numeric
-1. each group's variable is normally distributed OR each group's size >= 30
-1. observations are sampled independently, both within and across groups
-1. population variance is the same in both groups
-:::
-
-:::{.dapr1callout}
-**How do we check how reasonable it is to make those assumptions?**
-
-1. check that variable is on interval/ratio/integer scale
-1. visually with plots (histogram, density plot, Q-Q plot), statistically with Shapiro-Wilk
-1. check that each individual belongs to only one group and has only one observation in the group they belong to
-1. test statistically with F-test
-:::
-
-## Revisiting this week's learning objectives (2)
-
-:::{.dapr1callout}
-**What if you have two samples, but they are not independent?**
-
-- We'll focus only on the example where samples are *paired,* for example when the same people are measured at two different time points.
-- The trick: We can analyse paired data using a one-sample t-test.
-- Collapse the two samples into one sample by subtracting the value in one sample from the value in the other: then the sample contains the *differences* between the original two samples.
-- Compare that sample of differences to 0.
-:::
-
-
-
-## Block 3 skills involved in this week's lecture and/or workshop
-
-- **S5:**	I can compute measures that summarise how two variables are related.
-- **V3:**	I can appropriately describe patterns of data shown in a plot.
-- **V4:**	I can appropriately plot how two variables are related.
-- **A6:**	I can implement a given statistical test.
-- **A4:**	I can check the assumptions underlying basic statistical tests.
-- **I5:**	I can identify whether I can or cannot reject the null hypothesis.
-- **I7:**	I can define appropriate null and alternative hypotheses for a given research question.
-- **C1:**	I can describe the steps taken in a given analysis.
-- **C2:**	I can describe in writing the results of a given basic statistical test.
-- **P5:**	I can wrangle/modify data as required for the given analysis task.
-- **P6:**	I can identify what data wrangling/modifications are required for a given analysis task.
-
-
