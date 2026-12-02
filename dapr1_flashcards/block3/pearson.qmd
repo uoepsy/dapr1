@@ -1,7 +1,7 @@
 ---
 title: "Pearson's correlation"
 editor_options: 
-  chunk_output_type: console
+  chunk_output_type: inline
 ---
 
 ```{r setup, include=FALSE}
@@ -235,8 +235,71 @@ burnout_data |>
   geom_smooth(method = 'loess', se = F, colour = 'red')
 ```
 
-The sample size here is fairly small, so it makes sense for the wobbly line to be pretty wobbly here!
+The sample size here is fairly small, so it makes sense for the wobbly line to be pretty wobbly!
 But I'm still happy to assume that the association is sufficiently linear.
+
+
+::: {.callout-tip collapse="false"}
+#### Examples of "sufficiently linear" scatterplots
+
+All of the scatterplots below show data that is sampled from a population that contains a linear relationship between the two variables.
+So all the plots below should be considered linear "enough".
+
+```{r fig.width = 9, fig.height = 6, message = F}
+#| code-fold: true
+
+library(patchwork)
+
+sim_lin <- function(){
+  
+  n_obs <- round(runif(1, min = 20, max = 50))
+  int <- round(runif(1, min = -100, max = 100))
+  sigma <- abs(int * round(runif(1, min = 1, max = 10)))  
+  # ^ mult resid SD by int to get variability of the right magnitude
+  slp <- round(runif(1, min = -10, max = 10))
+  
+  df <- tibble(
+    x = 1:n_obs,
+    error = rnorm(n_obs, mean = 0, sd = sigma),
+    y = int + (slp * x) + error
+  )
+  
+  return(list(df)) # return as list so we end up with a list of dfs
+}
+
+make_scatter <- function(dat){
+  # dat must contain continuous variables x and y
+  
+  dat |>
+    ggplot(aes(x = x, y = y)) +
+    geom_point() +
+    geom_smooth(method = 'lm', se = F) +
+    geom_smooth(method = 'loess', se = F, colour = 'red') +
+    theme(
+      axis.ticks = element_blank(),
+      axis.text = element_blank(),
+      axis.title = element_blank(),
+      plot.margin = margin_auto(0.5, unit = "cm"),
+      )
+}
+
+set.seed(1)  # so your random numbers are the same as my random numbers
+
+# generate set number of normally distributed datasets
+dfs <- replicate(12, sim_lin())
+
+# use patchwork's wrap_plots() to combine each dataset's qq plot into a single graphic
+wrap_plots( sapply(dfs, make_scatter) )
+```
+
+(You don't need to understand the code that created this graphic unless you want to.)
+
+:::
+
+
+
+
+
 
 
 ### Assumption of normality
@@ -270,6 +333,64 @@ burnout_data |>
 Both groups' data matches the theoretical normal distribution well enough.
 
 
+::: {.callout-tip collapse="false"}
+#### Examples of "sufficiently normal" Q-Q plots
+
+All of the Q-Q plots below show data that is sampled from different normal distributions.
+So all the plots below should be considered normal "enough".
+
+```{r fig.width = 9, fig.height = 6}
+#| code-fold: true
+
+library(patchwork)
+
+sim_normal <- function(){
+  
+  # randomly sample from a uniform distribution some parameter values
+  n_obs <- round(runif(1, min = 20, max = 50))
+  mean <- runif(1, min = -10, max = 10)
+  sd <- abs(mean * round(runif(1, min = 1, max = 10)))
+  # ^ multiply SD by mean to get variability of the right magnitude
+  
+  # simulate the data
+  df <- tibble(
+    x = rnorm(n_obs, mean = mean, sd = sd)
+  )
+  return(list(df)) # return as list so we end up with a list of dfs
+}
+
+make_qq <- function(dat){
+  # dat must contain continuous variable x
+  
+  dat |>
+    ggplot(aes(sample = x)) +
+    geom_qq() +
+    geom_qq_line() +
+    labs(
+      x = "Theoretical quantiles",
+      y = 'Sample quantiles'
+    )
+}
+
+
+set.seed(3)  # so your random numbers are the same as my random numbers
+
+# generate set number of normally distributed datasets
+dfs <- replicate(12, sim_normal())
+
+# use patchwork's wrap_plots() to combine each dataset's qq plot into a single graphic
+wrap_plots( sapply(dfs, make_qq) ) +
+  plot_layout(axes = "collect")  # use only one axis label
+```
+
+(You don't need to understand the code that created this graphic unless you want to.)
+
+:::
+
+
+
+
+
 ### Assumption of equal variance
 
 **Each variable's variance is equal across the range of the other variable.**
@@ -284,6 +405,67 @@ burnout_data |>
 ```
 
 This looks fine to me.
+
+
+
+::: {.callout-tip collapse="false"}
+#### Examples of "sufficiently equal variance" in scatterplots
+
+All of the scatterplots below show data that is sampled from a population in which both variables have equal variance across the range of the other variable.
+So all the plots below should be considered equal "enough" variance.
+
+```{r fig.width = 9, fig.height = 6, message = F}
+#| code-fold: true
+
+library(patchwork)
+
+sim_equalvar <- function(){
+  
+  cov <- 1
+  n_obs <- round(runif(1, min = 20, max = 50))
+  mean1 <- runif(1, -10, 10)
+  mean2 <- runif(1, -10, 10)
+  sd1 <- runif(1, 0, 10)
+  sd2 <- runif(1, 0, 10)
+  df <- MASS::mvrnorm(
+    n = n_obs,
+    mu = c(mean1, mean2),
+    Sigma = Matrix::nearPD(matrix(c(sd1, cov, cov, sd2), nrow = 2))$mat
+  )
+  colnames(df) <- c('x', 'y')
+  df <- as.data.frame(df)
+  
+  
+  return(list(df)) # return as list so we end up with a list of dfs
+}
+
+make_scatter <- function(dat){
+  # dat must contain continuous variables x and y
+  
+  dat |>
+    ggplot(aes(x = x, y = y)) +
+    geom_point() +
+    theme(
+      axis.ticks = element_blank(),
+      axis.text = element_blank(),
+      axis.title = element_blank(),
+      plot.margin = margin_auto(0.5, unit = "cm"),
+      )
+}
+
+set.seed(6)  # so your random numbers are the same as my random numbers
+
+# generate set number of normally distributed datasets
+dfs <- replicate(12, sim_equalvar())
+
+# use patchwork's wrap_plots() to combine each dataset's qq plot into a single graphic
+wrap_plots( sapply(dfs, make_scatter) ) 
+```
+
+
+(You don't need to understand the code that created this graphic unless you want to.)
+
+:::
 
 ## Calculate effect size
 
@@ -303,3 +485,16 @@ Interpreting any correlation coefficients:
 > 
 > We tested the null hypothesis that years of service is not correlated with burnout ($\r_P = 0$) and found a weak positive correlation (Pearson's $r$ = .14, t(44) = 0.94, p = .35) that was *not* significantly different from 0.
 We therefore failed to reject the H0 that healthcare workers' years of service are not correlated with their burnout scores.
+
+
+::: {.callout-tip collapse="false"}
+#### Reporting the results of a statistical test
+
+The most important thing: Your decision about the null hypothesis should be clear.
+
+You can make sure your decision is clear either by 
+
+- stating that you reject/fail to reject H0, or
+- stating that the result is significant or not.
+
+:::

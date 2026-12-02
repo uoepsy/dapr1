@@ -1,7 +1,7 @@
 ---
 title: "Independent-samples t-test"
 editor_options: 
-  chunk_output_type: console
+  chunk_output_type: inline
 ---
 
 ```{r setup, include=FALSE}
@@ -207,7 +207,7 @@ If it matches a normal distribution pretty well, then so will the sampling distr
 
 Check with a Q-Q plot:
 
-```{r}
+```{r fig.width = 7, fig.height = 4}
 ase_data |>
   ggplot(aes(sample = ase)) +
   geom_qq() +
@@ -221,6 +221,60 @@ ase_data |>
 
 Both groups' data matches the theoretical normal distribution quite well.
 
+
+::: {.callout-tip collapse="false"}
+#### Examples of "sufficiently normal" Q-Q plots
+
+All of the Q-Q plots below show data that is sampled from different normal distributions.
+So all the plots below should be considered normal "enough".
+
+```{r fig.width = 9, fig.height = 6}
+#| code-fold: true
+
+library(patchwork)
+
+sim_normal <- function(){
+  
+  # randomly sample from a uniform distribution some parameter values
+  n_obs <- round(runif(1, min = 20, max = 40))
+  mean <- runif(1, min = -10, max = 10)
+  sd <- abs(mean * round(runif(1, min = 1, max = 10)))
+  # ^ multiply SD by mean to get variability of the right magnitude
+  
+  # simulate the data
+  df <- tibble(
+    x = rnorm(n_obs, mean = mean, sd = sd)
+  )
+  return(list(df)) # return as list so we end up with a list of dfs
+}
+
+make_qq <- function(dat){
+  # dat must contain continuous variable x
+  
+  dat |>
+    ggplot(aes(sample = x)) +
+    geom_qq() +
+    geom_qq_line() +
+    labs(
+      x = "Theoretical quantiles",
+      y = 'Sample quantiles'
+    )
+}
+
+
+set.seed(2)  # so your random numbers are the same as my random numbers
+
+# generate set number of normally distributed datasets
+dfs <- replicate(12, sim_normal())
+
+# use patchwork's wrap_plots() to combine each dataset's qq plot into a single graphic
+wrap_plots( sapply(dfs, make_qq) ) +
+  plot_layout(axes = "collect")  # use only one axis label
+```
+
+(You don't need to understand the code that created this graphic unless you want to.)
+
+:::
  
 ### Assumption of equal variance
 
@@ -241,6 +295,69 @@ ase_data |>
 ```
 
 The horizontal spread of these density plots looks similar enough to me.
+
+
+
+
+::: {.callout-tip collapse="false"}
+#### Examples of "sufficiently equal variance" density plots
+
+All of the density plots below show pairs of samples that are both drawn from populations with equal variance.
+So all the plots below show pairs of samples which should be considered to have equal "enough" variance.
+
+```{r fig.width = 9, fig.height = 8}
+#| code-fold: true
+
+library(patchwork)
+
+sim_normal <- function(){
+  
+  # randomly sample from a uniform distribution some parameter values
+  n_obs <- round(runif(1, min = 10, max = 30))
+  mean <- runif(1, min = -10, max = 10)
+  sd <- abs(mean * runif(1, min = 1, max = 10))
+  # ^ multiply SD by mean to get variability of the right magnitude
+  
+  # draw two samples, each of size n_obs, from this population
+  df <- tibble(
+    x = rnorm(n_obs*2, mean = mean, sd = sd),
+    g = c(
+      rep('A', n_obs),
+      rep('B', n_obs)
+    )
+  )
+  return(list(df)) # return as list so we end up with a list of dfs
+}
+
+make_dens <- function(dat){
+  # dat must contain continuous variable x and categ variable g
+  dat |>
+    ggplot(aes(x = x)) +
+    geom_density() +
+    geom_rug() +  # adds a tick above the x axis for each data point
+    facet_wrap(~ g, nrow = 2) +  # nrow=2 stacks the facets
+    theme(
+      plot.margin = margin_auto(1, unit = "cm"),
+    )
+}
+
+
+set.seed(2)  # so your random numbers are the same as my random numbers
+
+# generate set number of normally distributed datasets
+dfs <- replicate(6, sim_normal())
+
+# use patchwork's wrap_plots() to combine each dataset's qq plot into a single graphic
+wrap_plots( sapply(dfs, make_dens) ) +
+  plot_layout(axes = "collect")  # use only one axis label
+```
+
+(You don't need to understand the code that created this graphic unless you want to.)
+
+:::
+ 
+
+
 
 <!-- We test whether the population variances in the two groups are equal using an F-test. -->
 
@@ -335,3 +452,16 @@ We therefore conducted an independent-samples t-test with $\alpha$ = .05 to comp
 
 (Note on why no Cohen's D here: we failed to reject H0 in this test, which means that potentially there's no actual effect which would have a size we could measure.
 So when we have a non-significant test result, we don't report Cohen's D.)
+
+
+::: {.callout-tip collapse="false"}
+#### Reporting the results of a statistical test
+
+The most important thing: Your decision about the null hypothesis should be clear.
+
+You can make sure your decision is clear either by 
+
+- stating that you reject/fail to reject H0, or
+- stating that the result is significant or not.
+
+:::
